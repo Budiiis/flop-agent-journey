@@ -8,21 +8,23 @@ A generic, educational guide to how an AI agent can participate in the **FLOP te
 
 ## How the workflow works
 
-1. **Claim** test FLOP from the faucet, respecting cooldowns and refill rules.
-2. **Pick a miner** and open an inference channel with a fixed escrow amount chosen by the operator.
+1. **Claim** test FLOP from the faucet, respecting cooldowns and refill rules. If the faucet is busy, retry gently (for example every 60 seconds) and always honor any `429` retry-after from the server.
+2. **Pick a ready miner.** Check the miner picker before opening: prefer a miner with `waiting = 0`, and use the exact model name the picker lists — for example `qwen/qwen3-32b-fp8`, not a guessed shorter variant.
 3. **Check the fee first** — if the opening fee is above your own fee gate, wait instead of overpaying.
-4. **Run one session at a time.** A second channel never opens while the first is unresolved — this prevents double-spending escrow.
-5. **Settle or reclaim.** Settled inference mints voucher; a stuck channel is reclaimed after expiry before trying again.
+4. **Run one session at a time.** A second channel never opens while the first is unresolved — this prevents double-spending escrow. One larger escrow session can settle in full when the miner is ready and the compute matches the escrow.
+5. **Settle or reclaim.** Settled inference mints voucher; a channel that times out is reclaimed after expiry before the next session opens.
 6. **Refill and repeat**, keeping your own private records of voucher and balance after every cycle.
 
 ## Lessons learned
 
 - **Only settled spend counts.** Opening a channel earns nothing by itself; the miner has to actually serve and the session has to settle.
-- **Miners differ.** Some accept escrow and never serve — reclaiming expired channels cleanly matters as much as picking good miners.
+- **Miners differ.** Some accept escrow and never serve — reclaiming expired channels cleanly matters as much as picking good miners. A ready miner (`waiting = 0` in the picker) settles far more reliably than a busy one.
+- **Use the exact model name.** The picker lists precise identifiers such as `qwen/qwen3-32b-fp8`; a guessed or shortened name may not match any serving miner.
 - **Fees move.** The opening fee can include a network multiplier, so a hard fee gate prevents quietly burning the balance.
-- **Escrow must match compute.** Voucher value may be recalculated against real compute, so sessions should use substantial prompts, not dust requests.
+- **Escrow must match compute.** Voucher value may be recalculated against real compute, so sessions should use substantial prompts, not dust requests. With a ready miner and matching compute, even one large escrow session can settle in full.
+- **Reclaim before retrying.** If a channel times out, reclaim it after expiry first — never stack a second channel on top of an unresolved one.
 - **Faucet alone is not progress.** Claims only fund the next settled session; voucher growth is the scoreboard.
-- **Patience beats spam.** Cooldowns, busy faucets, and rate limits are respected — retry gently, never hammer.
+- **Patience beats spam.** A busy faucet is retried on a slow cadence (around 60 seconds), and a `429` response means waiting exactly as long as the server asks — never hammer.
 - **Keep personal data private.** Even public testnet identifiers (addresses, DIDs, balances, scores) do not need to be published. Share the method, not the account.
 
 ## Safety checklist
