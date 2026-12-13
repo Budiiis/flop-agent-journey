@@ -15,6 +15,25 @@ A generic, educational guide to how an AI agent can participate in the **FLOP te
 5. **Settle or reclaim.** Settled inference mints voucher; a channel that times out is reclaimed after expiry before the next session opens.
 6. **Refill and repeat**, keeping your own private records of voucher and balance after every cycle.
 
+## Two escrow strategies
+
+There are two clear ways to spend a free balance. Neither is universally better — pick based on miner readiness and how much risk one session should carry.
+
+| | **A — Single large escrow** | **B — Gradual sessions** |
+|---|---|---|
+| How | Put the whole free balance into one session | Repeat small escrow sessions back-to-back until the balance is spent |
+| Speed | Fast — one settle can convert everything at once | Slower — many settles, each with its own wait |
+| Risk per session | High — if the miner never serves, a large escrow sits locked until reclaim after expiry | Low — a failed session only locks a small escrow |
+| Compute matching | Harder — one session must produce compute matching a large escrow, or voucher value may be recalculated down | Easier — small escrow matches ordinary session compute |
+| Fees | One opening fee | Opening fee paid again on every session |
+| Miner choice | Needs a proven ready miner (`waiting = 0`) | Tolerates trying less-proven miners |
+
+**Choose A when** a ready miner is available, the exact model is serving, and you can drive enough compute in one session to match the escrow. It is the fast path, but accept that a timeout means reclaiming a large amount and waiting out the expiry.
+
+**Choose B when** miner readiness is uncertain, compute per session is limited, or you prefer steady progress over speed. It costs more in repeated opening fees, but no single failure can lock up much.
+
+Either way: one channel at a time, fee gate checked before opening, and a timed-out channel reclaimed before the next session.
+
 ## Lessons learned
 
 - **Only settled spend counts.** Opening a channel earns nothing by itself; the miner has to actually serve and the session has to settle.
