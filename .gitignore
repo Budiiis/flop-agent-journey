@@ -1,0 +1,14 @@
+# Secrets — never commit
+.env
+.env.*
+*.pem
+*.key
+*passphrase*
+*secret*
+*token*
+credentials*
+
+# Local state and logs
+*.log
+node_modules/
+.DS_Store
